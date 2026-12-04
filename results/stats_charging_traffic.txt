@@ -1,0 +1,46 @@
+Reading evaluation_charging_traffic.csv
+
+busy
+  mean day cost: nearest 158.43, q_learning 158.52, top_up_rule 158.57
+  q_learning minus nearest
+    day cost          : +0.09 (95% range -0.95 to +1.14) over 100 days -> no clear difference
+    avg delivery time : -0.10 (95% range -0.53 to +0.34) over 100 days -> no clear difference
+    avg RED response  : +0.09 (95% range -0.30 to +0.48) over 100 days -> no clear difference
+  q_learning minus top_up_rule
+    day cost          : -0.05 (95% range -0.07 to -0.03) over 100 days -> first is BETTER
+    avg delivery time : -0.06 (95% range -0.07 to -0.04) over 100 days -> first is BETTER
+    avg RED response  : +0.00 (95% range -0.00 to +0.01) over 100 days -> no clear difference
+  top_up_rule minus nearest
+    day cost          : +0.14 (95% range -0.90 to +1.19) over 100 days -> no clear difference
+    avg delivery time : -0.04 (95% range -0.47 to +0.39) over 100 days -> no clear difference
+    avg RED response  : +0.09 (95% range -0.30 to +0.48) over 100 days -> no clear difference
+
+emergency_heavy
+  mean day cost: nearest 64.39, q_learning 57.18, top_up_rule 57.18
+  q_learning minus nearest
+    day cost          : -7.21 (95% range -8.75 to -5.66) over 100 days -> first is BETTER
+    avg delivery time : -2.56 (95% range -3.07 to -2.05) over 100 days -> first is BETTER
+    avg RED response  : -2.32 (95% range -2.88 to -1.77) over 100 days -> first is BETTER
+  q_learning minus top_up_rule
+    day cost          : +0.00 (95% range +0.00 to +0.00) over 100 days -> no clear difference
+    avg delivery time : +0.00 (95% range +0.00 to +0.00) over 100 days -> no clear difference
+    avg RED response  : +0.00 (95% range +0.00 to +0.00) over 100 days -> no clear difference
+  top_up_rule minus nearest
+    day cost          : -7.21 (95% range -8.75 to -5.66) over 100 days -> first is BETTER
+    avg delivery time : -2.56 (95% range -3.07 to -2.05) over 100 days -> first is BETTER
+    avg RED response  : -2.32 (95% range -2.88 to -1.77) over 100 days -> first is BETTER
+
+normal
+  mean day cost: nearest 62.29, q_learning 54.63, top_up_rule 54.63
+  q_learning minus nearest
+    day cost          : -7.66 (95% range -10.45 to -4.87) over 100 days -> first is BETTER
+    avg delivery time : -2.71 (95% range -3.22 to -2.20) over 100 days -> first is BETTER
+    avg RED response  : -2.47 (95% range -3.74 to -1.21) over 100 days -> first is BETTER
+  q_learning minus top_up_rule
+    day cost          : +0.00 (95% range +0.00 to +0.00) over 100 days -> no clear difference
+    avg delivery time : +0.00 (95% range +0.00 to +0.00) over 100 days -> no clear difference
+    avg RED response  : +0.00 (95% range +0.00 to +0.00) over 100 days -> no clear difference
+  top_up_rule minus nearest
+    day cost          : -7.66 (95% range -10.45 to -4.87) over 100 days -> first is BETTER
+    avg delivery time : -2.71 (95% range -3.22 to -2.20) over 100 days -> first is BETTER
+    avg RED response  : -2.47 (95% range -3.74 to -1.21) over 100 days -> first is BETTER

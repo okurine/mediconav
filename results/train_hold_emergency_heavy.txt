@@ -1,0 +1,17 @@
+Training the hold agent on 'emergency_heavy' for 20000 episodes (seeds 2000-21999, each used once)
+
+First episode took 0.0s, so 20000 episodes will take about 5.2 minutes.
+
+episodes     1-2000  | days with an experiment   38% | avg effect of the tested rule  +0.04 | completed 100.0% | states tried 12 | states that look good 3 | 36s
+episodes  2001-4000  | days with an experiment   35% | avg effect of the tested rule  +0.57 | completed 100.0% | states tried 12 | states that look good 4 | 71s
+episodes  4001-6000  | days with an experiment   37% | avg effect of the tested rule  +0.08 | completed 100.0% | states tried 12 | states that look good 4 | 106s
+episodes  6001-8000  | days with an experiment   35% | avg effect of the tested rule  +0.27 | completed 100.0% | states tried 12 | states that look good 4 | 138s
+episodes  8001-10000 | days with an experiment   36% | avg effect of the tested rule  -0.05 | completed 100.0% | states tried 12 | states that look good 4 | 170s
+episodes 10001-12000 | days with an experiment   36% | avg effect of the tested rule  +0.17 | completed 100.0% | states tried 12 | states that look good 4 | 202s
+episodes 12001-14000 | days with an experiment   35% | avg effect of the tested rule  +0.10 | completed 100.0% | states tried 12 | states that look good 4 | 234s
+episodes 14001-16000 | days with an experiment   35% | avg effect of the tested rule  +0.20 | completed 100.0% | states tried 12 | states that look good 4 | 266s
+episodes 16001-18000 | days with an experiment   36% | avg effect of the tested rule  +0.31 | completed 100.0% | states tried 12 | states that look good 4 | 298s
+episodes 18001-20000 | days with an experiment   35% | avg effect of the tested rule  +0.15 | completed 100.0% | states tried 12 | states that look good 4 | 329s
+
+Saved Q-table (12 states) to q_table_hold_emergency_heavy.json
+Saved the per-episode history to training_hold_emergency_heavy.csv

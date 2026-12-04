@@ -1,0 +1,13 @@
+1. result keys OK: {'completed': 20, 'total': 20, 'avg_delivery_time': 33.15, 'avg_red_response_time': 10.5, 'blocked_ticks': 0}
+2. repeatable OK
+3. untrained charging and hold agents == baseline OK (3 scenarios x 3 seeds)
+4. normal          charging 0.01s per day, acted 9 times
+4. normal          hold     0.01s per day, acted 24 times
+4. busy            charging 0.02s per day, acted 1 times
+4. busy            hold     0.02s per day, acted 4 times
+4. emergency_heavy charging 0.01s per day, acted 9 times
+4. emergency_heavy hold     0.01s per day, acted 4 times
+5. top-up rule OK: normal delivery 31.1 -> 29.0
+6. normal          traffic OK: delivery 31.1 -> 36.3, blocked ticks per day 65
+6. busy            traffic OK: delivery 90.5 -> 112.8, blocked ticks per day 225
+6. emergency_heavy traffic OK: delivery 31.1 -> 36.0, blocked ticks per day 65

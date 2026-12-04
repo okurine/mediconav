@@ -1,0 +1,13 @@
+Training the charging agent on 'emergency_heavy' for 12000 episodes (seeds 2000-21999, each used once)
+
+First episode took 0.0s, so 12000 episodes will take about 3.1 minutes.
+
+episodes     1-2000  | days with an experiment   88% | avg effect of the tested rule  +3.00 | completed 100.0% | states tried 5 | states that look good 4 | 35s
+episodes  2001-4000  | days with an experiment   91% | avg effect of the tested rule  +3.07 | completed 100.0% | states tried 5 | states that look good 4 | 68s
+episodes  4001-6000  | days with an experiment   89% | avg effect of the tested rule  +2.91 | completed 100.0% | states tried 5 | states that look good 4 | 101s
+episodes  6001-8000  | days with an experiment   90% | avg effect of the tested rule  +3.13 | completed 100.0% | states tried 5 | states that look good 4 | 135s
+episodes  8001-10000 | days with an experiment   90% | avg effect of the tested rule  +2.87 | completed 100.0% | states tried 5 | states that look good 4 | 169s
+episodes 10001-12000 | days with an experiment   90% | avg effect of the tested rule  +2.82 | completed 100.0% | states tried 5 | states that look good 4 | 203s
+
+Saved Q-table (5 states) to q_table_charging_emergency_heavy.json
+Saved the per-episode history to training_charging_emergency_heavy.csv

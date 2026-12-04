@@ -1,0 +1,22 @@
+Reading evaluation_hold.csv
+
+busy
+  mean day cost: nearest 127.39, q_learning 128.70
+  q_learning minus nearest
+    day cost          : +1.32 (95% range -0.70 to +3.33) over 100 days -> no clear difference
+    avg delivery time : +0.68 (95% range +0.02 to +1.34) over 100 days -> first is WORSE
+    avg RED response  : +0.32 (95% range -0.50 to +1.13) over 100 days -> no clear difference
+
+emergency_heavy
+  mean day cost: nearest 55.68, q_learning 54.06
+  q_learning minus nearest
+    day cost          : -1.62 (95% range -2.49 to -0.76) over 100 days -> first is BETTER
+    avg delivery time : +0.86 (95% range +0.55 to +1.18) over 100 days -> first is WORSE
+    avg RED response  : -1.24 (95% range -1.58 to -0.91) over 100 days -> first is BETTER
+
+normal
+  mean day cost: nearest 53.99, q_learning 51.99
+  q_learning minus nearest
+    day cost          : -2.00 (95% range -3.57 to -0.43) over 100 days -> first is BETTER
+    avg delivery time : +0.93 (95% range +0.53 to +1.33) over 100 days -> first is WORSE
+    avg RED response  : -1.47 (95% range -2.20 to -0.73) over 100 days -> first is BETTER
