@@ -1,0 +1,13 @@
+Training the charging agent on 'busy' for 6000 episodes (seeds 2000-21999, each used once)
+
+First episode took 0.0s, so 6000 episodes will take about 3.6 minutes.
+
+episodes     1-1000  | days with an experiment   66% | avg effect of the tested rule  +0.10 | completed 100.0% | states tried 5 | states that look good 1 | 38s
+episodes  1001-2000  | days with an experiment   67% | avg effect of the tested rule  +0.17 | completed 100.0% | states tried 5 | states that look good 0 | 76s
+episodes  2001-3000  | days with an experiment   68% | avg effect of the tested rule  -0.31 | completed 100.0% | states tried 5 | states that look good 0 | 114s
+episodes  3001-4000  | days with an experiment   65% | avg effect of the tested rule  +0.34 | completed 100.0% | states tried 5 | states that look good 1 | 152s
+episodes  4001-5000  | days with an experiment   65% | avg effect of the tested rule  +0.07 | completed 100.0% | states tried 5 | states that look good 1 | 190s
+episodes  5001-6000  | days with an experiment   66% | avg effect of the tested rule  +0.14 | completed 100.0% | states tried 5 | states that look good 1 | 228s
+
+Saved Q-table (5 states) to q_table_charging_busy.json
+Saved the per-episode history to training_charging_busy.csv

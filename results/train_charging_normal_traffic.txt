@@ -1,0 +1,13 @@
+Training the charging agent on 'normal' for 12000 episodes (seeds 2000-21999, each used once) with traffic
+
+First episode took 0.0s, so 12000 episodes will take about 3.3 minutes.
+
+episodes     1-2000  | days with an experiment   86% | avg effect of the tested rule  +2.47 | completed 100.0% | states tried 5 | states that look good 4 | 36s
+episodes  2001-4000  | days with an experiment   90% | avg effect of the tested rule  +2.40 | completed 100.0% | states tried 5 | states that look good 4 | 72s
+episodes  4001-6000  | days with an experiment   87% | avg effect of the tested rule  +2.12 | completed 100.0% | states tried 5 | states that look good 4 | 107s
+episodes  6001-8000  | days with an experiment   88% | avg effect of the tested rule  +2.30 | completed 100.0% | states tried 5 | states that look good 4 | 143s
+episodes  8001-10000 | days with an experiment   88% | avg effect of the tested rule  +2.18 | completed 100.0% | states tried 5 | states that look good 4 | 179s
+episodes 10001-12000 | days with an experiment   88% | avg effect of the tested rule  +2.41 | completed 100.0% | states tried 5 | states that look good 4 | 215s
+
+Saved Q-table (5 states) to q_table_charging_normal_traffic.json
+Saved the per-episode history to training_charging_normal_traffic.csv

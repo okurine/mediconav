@@ -10,12 +10,33 @@ from data_generator import SCENARIOS, generate_requests
 from pathfinding import find_path
 from dispatcher import handle_idle_charging
 
+MAX_WAIT = 3     # a robot blocked this many ticks in a row is let through (prevents deadlock)
 
-def run_simulation(scenario_name, seed, dispatcher, verbose=False):
+
+def clear_to_move(robot, robots, waited):
+    """
+    Traffic rule: one moving robot per cell. Parked robots (available or charging)
+    are assumed to be out of the way, so only robots that are on a task (status
+    "busy") block each other. Returns True if `robot` may take its next step now.
+
+    A blocked robot waits instead of re-routing, so traffic costs time but no
+    extra battery (waiting uses none).
+    """
+    next_cell = robot.path[0]
+    others = [o for o in robots if o is not robot and o.status == "busy"]
+
+    if all(o.position != next_cell for o in others):
+        return True                                   # the way is clear
+
+    return waited[robot.robot_id] >= MAX_WAIT         # waited long enough: let through
+
+
+def run_simulation(scenario_name, seed, dispatcher, verbose=False, traffic=False):
     """Run one simulated day; return training-compatible aggregate metrics.
 
     Red response time is arrival -> pickup (not arrival -> assignment).
     No event is printed unless verbose=True.
+    traffic=True turns on the one-moving-robot-per-cell rule (see clear_to_move).
     """
     if scenario_name not in SCENARIOS:
         raise ValueError(f"Unknown scenario {scenario_name!r}; choose from {list(SCENARIOS)}")
@@ -29,6 +50,8 @@ def run_simulation(scenario_name, seed, dispatcher, verbose=False):
     assignments = {}
     pickups = {}
     deliveries = {}
+    waited = {robot.robot_id: 0 for robot in robots}
+    blocked_ticks = 0
     max_steps = max(600, max((r.arrival_time for r in requests), default=0) + 600)
 
     def log(time, event, request_id=None, robot_id=None):
@@ -66,7 +89,8 @@ def run_simulation(scenario_name, seed, dispatcher, verbose=False):
                 log(now, "assigned", request.request_id, robot.robot_id)
 
             # Charging policy is shared with the baseline implementation.
-            handle_idle_charging(robots, queue.pending_requests(now))
+            charging_rule = getattr(dispatcher, "handle_idle_charging", handle_idle_charging)
+            charging_rule(robots, queue.pending_requests(now))
 
             for robot in robots:
                 if robot.status not in ("busy", "charging"):
@@ -78,6 +102,13 @@ def run_simulation(scenario_name, seed, dispatcher, verbose=False):
                     if path is None:
                         raise ValueError(f"No path for robot {robot.robot_id} to {target}")
                     robot.set_path(path)
+                if traffic and robot.status == "busy" and robot.path:
+                    if clear_to_move(robot, robots, waited):
+                        waited[robot.robot_id] = 0
+                    else:
+                        waited[robot.robot_id] += 1
+                        blocked_ticks += 1
+                        continue                      # the robot waits this tick
                 event = robot.step()
                 if event == "battery_empty":
                     raise RuntimeError(f"Robot {robot.robot_id} ran out of battery")
@@ -104,6 +135,7 @@ def run_simulation(scenario_name, seed, dispatcher, verbose=False):
         "total": len(requests),
         "avg_delivery_time": sum(delivery_times) / len(delivery_times) if delivery_times else 0.0,
         "avg_red_response_time": sum(red_times) / len(red_times) if red_times else 0.0,
+        "blocked_ticks": blocked_ticks,
     }
     if verbose:
         print("Final results:", results)
@@ -114,8 +146,3 @@ def run_simulation(scenario_name, seed, dispatcher, verbose=False):
 def run(scenario, seed, dispatcher):
     """Alias for callers using the original Person 4 contract."""
     return run_simulation(scenario, seed, dispatcher)
-
-
-if __name__ == "__main__":
-    from q_dispatcher import NearestDispatcher
-    run_simulation("normal", 42, NearestDispatcher(), verbose=True)

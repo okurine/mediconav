@@ -1,0 +1,29 @@
+
+=== normal: 100 test days ===
+                        completed  avg delivery  avg RED resp.  day cost
+original rule           2000/2000          31.2           11.4     53.99
+Q-learning              2000/2000          32.1           10.0     51.99
+
+Q-learning vs original rule, avg delivery time: better on 26 days, same on 0, worse on 74 (0 skipped)
+Q-learning vs original rule, avg RED response: better on 45 days, same on 39, worse on 16 (0 skipped)
+The agent could hold a request back in 6275 of 6551 decisions and held it 4551 times.
+
+=== busy: 100 test days ===
+                        completed  avg delivery  avg RED resp.  day cost
+original rule           4000/4000          91.1           18.1    127.39
+Q-learning              4000/4000          91.8           18.5    128.70
+
+Q-learning vs original rule, avg delivery time: better on 26 days, same on 2, worse on 72 (0 skipped)
+Q-learning vs original rule, avg RED response: better on 24 days, same on 34, worse on 42 (0 skipped)
+The agent could hold a request back in 4615 of 5178 decisions and held it 1178 times.
+
+=== emergency_heavy: 100 test days ===
+                        completed  avg delivery  avg RED resp.  day cost
+original rule           2000/2000          31.2           12.2     55.68
+Q-learning              2000/2000          32.1           11.0     54.06
+
+Q-learning vs original rule, avg delivery time: better on 23 days, same on 3, worse on 74 (0 skipped)
+Q-learning vs original rule, avg RED response: better on 72 days, same on 7, worse on 21 (0 skipped)
+The agent could hold a request back in 4110 of 5322 decisions and held it 3322 times.
+
+Saved per-day results to evaluation_hold.csv

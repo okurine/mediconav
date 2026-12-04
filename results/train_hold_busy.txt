@@ -1,0 +1,13 @@
+Training the hold agent on 'busy' for 6000 episodes (seeds 2000-21999, each used once)
+
+First episode took 0.0s, so 6000 episodes will take about 3.7 minutes.
+
+episodes     1-1000  | days with an experiment   64% | avg effect of the tested rule  -1.97 | completed 100.0% | states tried 12 | states that look good 0 | 38s
+episodes  1001-2000  | days with an experiment   60% | avg effect of the tested rule  -2.30 | completed 100.0% | states tried 12 | states that look good 1 | 76s
+episodes  2001-3000  | days with an experiment   63% | avg effect of the tested rule  -2.18 | completed 100.0% | states tried 12 | states that look good 1 | 114s
+episodes  3001-4000  | days with an experiment   64% | avg effect of the tested rule  -1.68 | completed 100.0% | states tried 12 | states that look good 1 | 152s
+episodes  4001-5000  | days with an experiment   62% | avg effect of the tested rule  -2.07 | completed 100.0% | states tried 12 | states that look good 1 | 190s
+episodes  5001-6000  | days with an experiment   62% | avg effect of the tested rule  -2.02 | completed 100.0% | states tried 12 | states that look good 2 | 231s
+
+Saved Q-table (12 states) to q_table_hold_busy.json
+Saved the per-episode history to training_hold_busy.csv

@@ -1,98 +1,134 @@
+# MediCoNav
 
-# MediCoNav – Intelligent Hospital Robot Coordination
+AI-based hospital delivery robot dispatch simulation. Six robots deliver medications, supplies and lab samples across a single-floor hospital grid. We compare a rule-based dispatcher with Q-learning agents, on days the agents never trained on.
 
-AI-based hospital delivery robot dispatch simulation. Six robots deliver medications, supplies, and lab samples across a single-floor hospital grid.
+## Results at a glance
 
-The project compares a rule-based dispatcher with a Q-learning dispatcher to improve delivery efficiency and prioritize urgent requests.
+On 100 unseen test days, the learned charging agent against the original rule-based dispatcher (day cost: lower is better):
 
-**Technologies:** Python | A* Path Planning | Q-Learning | Multi-Robot Systems
+| Scenario | Original rule | Q-learning | Change | With traffic |
+|---|---|---|---|---|
+| normal | 53.99 | **45.97** | -15% | -12% |
+| emergency_heavy | 55.68 | **47.80** | -14% | -11% |
+| busy | 127.39 | 127.76 | no clear difference | no clear difference |
 
-## Shared Conventions
+Urgent (RED) requests get 16 to 23% faster and average delivery time 7 to 9% faster. A hand-written rule ("top up idle robots below 90% battery") gets exactly the same result, so the agent learned the best simple rule; it did not beat it. Choosing *which* robot to send gave nothing to learn: the nearest robot is already best. Full details, numbers and limitations are in `REPORT_PACK.md`.
 
-- Grid: 15 rows x 20 columns. Coordinates are `(row, column)`, rows 0-14, columns 0-19.
-- 1 time step = each moving robot moves 1 cell.
-- 6 robots, 3 urgency levels: `red` (high), `yellow` (medium), `green` (low).
-- Synthetic data only, with fixed random seeds so results are reproducible.
+## How it works
 
-## Features and File Descriptions
+- **Map and routes:** a 15 x 20 grid with walls, beds and lettered task locations. A* finds routes; distances come from a precomputed table.
+- **Robots:** battery, charging, task phases and events. One time step = a moving robot moves one cell.
+- **Requests:** three task types, three urgency levels (red, yellow, green) and three demand scenarios, generated with fixed random seeds. A priority queue serves red first, then yellow, then green.
+- **Dispatching:** every dispatcher picks the nearest eligible robot (enough battery for the whole trip). They differ in *when idle robots charge*.
+- **Learning:** one Q-learning agent learns when an idle robot should go to charge, using its battery level as the state. Each training day it tests one battery level against the baseline's day on the same requests, and keeps the levels that clearly help. A second experiment learns when to hold a routine request back for an urgent one.
+- **Traffic (optional):** one moving robot per cell; blocked robots wait.
 
-### Hospital Map (`environment.py`)
+## Repository layout
 
-- Robots can walk on `.` and on task locations. They cannot walk on walls or beds.
+| File | What it is |
+|---|---|
+| `environment.py` | Hospital map, legend, grid builder |
+| `pathfinding.py` | A* routes and the distance table |
+| `robot.py` | Robot state, battery, movement, events |
+| `dispatcher.py` | Baseline: nearest eligible robot and the original charging rule |
+| `delivery_requests.py` | Request class, urgency, priority queue, arrival schedule |
+| `data_generator.py` | Scenarios, seeded request generation, train and test seeds |
+| `simulation.py` | Runs one simulated day and returns the metrics; optional traffic |
+| `q_agent.py` | The Q-learning agent and the day-cost score |
+| `q_dispatcher.py` | The dispatchers: baseline, hand-written top-up rule, learned charging, learned hold |
+| `train_q.py` | Trains an agent on simulated days |
+| `evaluate.py` | Compares dispatchers on unseen test days |
+| `compare_stats.py` | Paired statistics with 95% ranges |
+| `make_report_assets.py` | Builds the report tables and figures |
+| `check_integration.py` | Checks that the pieces fit together |
+| `run_all_experiments.sh` | Reproduces every result |
+| `REPORT_PACK.md` | Everything needed to write the report |
+
+## Map legend
 
 | Symbol | Meaning |
-|--------|---------|
-| `X` | Wall |
-| `i` `w` `e` | ICU, ward, and emergency beds |
-| `I` `W` `E` | ICU, ward, and emergency patient delivery locations |
-| `P` | Pharmacy (medication pickup) |
-| `M` | Medical supply pickup |
-| `L` | Lab dropoff |
-| `N` | Nurses station |
-| `C` | Robot charging station |
+|---|---|
+| `X` | wall |
+| `i` `w` `e` | ICU, ward and emergency beds |
+| `I` `W` `E` | ICU, ward and emergency patient delivery locations |
+| `P` | pharmacy (medication pickup) |
+| `M` | medical supply pickup |
+| `L` | lab dropoff |
+| `N` | nurses station |
+| `C` | robot charging station |
 
-### Robots (`robot.py`)
+Coordinates are (row, column), rows 0 to 14 and columns 0 to 19.
 
-- Six robots, each with an ID, position, status (`available`, `busy`, `charging`), battery level, and an assigned request.
-- A robot can be assigned a request only when it is available, has no task, and its battery is above the low threshold.
+## Scenarios
 
-### Synthetic Delivery Requests (`delivery_requests.py`, `data_generator.py`)
+| Scenario | Requests | Mean gap | Red / yellow / green |
+|---|---|---|---|
+| normal | 20 | 10 steps | 15% / 35% / 50% |
+| busy | 40 | 3 steps | 15% / 35% / 50% |
+| emergency_heavy | 20 | 10 steps | 60% / 30% / 10% |
 
-- Each request has an ID, pickup, destination, arrival time, urgency, and task type.
-- Invalid requests are rejected when created: off-grid cells, same pickup and destination, negative arrival time, or invalid request parameters.
+Task types: medication (pickup `P`, delivered to `E`, `I`, `W` or `N`), medical supplies (pickup `M`, same destinations), lab sample (pickup `E`, `I` or `W`, delivered to `L`).
 
-### Baseline Dispatcher (`dispatcher.py`)
+## Metrics
 
-- Selects the nearest eligible robot; breaks ties by lower robot ID.
-- Checks battery for pickup, delivery, and reaching a charger, plus a 5% reserve.
-- Sends idle robots to charge when needed.
-- Run seven independent tests: `python dispatcher.py`.
+- **Completed:** requests delivered out of requests generated.
+- **Average delivery time:** arrival to delivery, for finished requests.
+- **Average RED response time:** arrival to pickup, for red requests.
+- **Day cost:** one score per day (lower is better): the average delivery time with 300 steps charged per unfinished request, plus twice the average RED response time.
 
-### A* Path Planning (`pathfinding.py`)
-
-- Computes shortest paths between hospital locations.
-- Avoids walls, beds, and other non-walkable cells.
-
-### Simulation (`simulation.py`)
-
-- Coordinates robot movement, request assignments, deliveries, and charging.
-- Tracks simulation time and delivery events.
-
-### Q-Learning Agent (`q_agent.py`)
-
-- Implements Q-learning, Q-value updates, and epsilon-greedy action selection.
-- Learns improved dispatch decisions through repeated training episodes.
-
-### RL Dispatcher (`q_dispatcher.py`)
-
-- Uses the Q-learning agent to select eligible robots.
-- Considers request urgency and robot availability when making dispatch decisions.
-
-### RL Training (`train_q.py`)
-
-- Trains the Q-learning agent under different hospital workloads.
-- Saves learned policies and training results.
-
-### Performance Evaluation (`evaluate.py`)
-
-- Compares the baseline and Q-learning dispatchers.
-- Evaluates delivery times and request completion performance.
-
-## Simulation Scenarios
-
-- Normal workload
-- Busy hospital
-- Emergency-heavy workload
-
-## Getting Started
+## Setup and run
 
 ```bash
-git clone https://github.com/okurine/mediconav.git
-cd mediconav
-
-python simulation.py
-python dispatcher.py
+pip3 install numpy matplotlib
 ```
+
+```bash
+python3 environment.py        # print the labelled hospital map
+python3 dispatcher.py         # the baseline dispatcher's own tests
+python3 check_integration.py  # check that all the pieces fit together (about a minute)
+```
+
+Run everything and build the report tables and figures (about 45 minutes; keep the laptop plugged in and awake):
+
+```bash
+bash run_all_experiments.sh
+```
+
+Or one piece at a time:
+
+```bash
+python3 train_q.py --scenario normal --episodes 12000 --block 2000      # train the charging agent
+python3 evaluate.py --scenarios normal                                  # original rule, hand-written rule, Q-learning
+python3 compare_stats.py                                                # paired statistics
+
+python3 train_q.py --scenario normal --episodes 12000 --block 2000 --traffic    # with traffic
+python3 evaluate.py --scenarios normal --traffic
+python3 compare_stats.py evaluation_charging_traffic.csv
+
+python3 train_q.py --scenario normal --episodes 20000 --block 2000 --decision hold   # the hold experiment
+python3 evaluate.py --scenarios normal --decision hold
+```
+
+Training and testing are seeded: training days use seeds 2000 to 21999 (each used once) and test days use seeds 1000 to 1099, so results are the same every run. Generated files (`q_table_*.json`, `training_*.csv`, `evaluation_*.csv`) are not committed.
+
+## Key findings
+
+- **A deadlock** between the charging rule and the dispatch loop left requests stuck on busy days. Fixing it raised busy-day completion from 91% to 100%.
+- **Choosing which robot:** 20,000 training days found no situation where a robot other than the nearest helps.
+- **Charging timing** is where time was lost. Topping up idle robots when nothing is waiting improves the combined score by 11 to 15%, and the learned agent finds this on its own.
+- **Traffic** slows everything by 14 to 23%; the learned policy still helps by about the same amount.
+
+## Limitations
+
+- The learned policy matches a hand-written rule and does not beat it; the battery levels were chosen by us.
+- Busy days show no gain, because robots are rarely idle.
+- The estimator is closer to a Monte Carlo average than to textbook one-step Q-learning (discount 0, one experiment per day).
+- The day-cost weights, demand numbers and battery settings are assumptions, not hospital data.
+- The traffic rule is simple: robots wait rather than re-route, and parked robots do not block.
+
+## AI Assistance
+
+We used an AI assistant (Claude, by Anthropic) to add the optional traffic rule to the simulation, to debug a deadlock in the charging logic, to test and improve the agent against the baseline while our team designed the project, ran every experiment and checked the results.
 
 ## Contributors
 

@@ -7,7 +7,7 @@ Policies:
 - Require battery for pickup, delivery, and reaching a charger,
   plus a 5-percentage-point reserve.
 - Idle robots stay where they finish unless they need charging.
-- Idle robots unable to afford any waiting request may also charge.
+- Idle robots unable to afford the front waiting request may also charge.
 """
 
 from environment import LAYOUT, build_grid
@@ -116,7 +116,7 @@ def handle_idle_charging(robots, pending_requests=None):
     """
     Start charging trips for idle robots that:
     - need charging according to their battery threshold; or
-    - cannot afford any reachable waiting request.
+    - cannot afford the front waiting request.
 
     Return a list of robots whose charging trips were started.
     The controller still calls robot.step() every tick.
@@ -142,9 +142,11 @@ def handle_idle_charging(robots, pending_requests=None):
             and pending_requests
             and robot.battery < 100.0
         ):
+            # Only the front (highest-priority) request decides. Checking every waiting
+            # request let robots skip charging while the front request could not be served.
             requirements = [
                 required_battery(robot, request)
-                for request in pending_requests
+                for request in pending_requests[:1]
             ]
 
             # Ignore unreachable tasks and tasks that cannot be

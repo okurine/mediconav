@@ -1,0 +1,17 @@
+Training the hold agent on 'normal' for 20000 episodes (seeds 2000-21999, each used once)
+
+First episode took 0.0s, so 20000 episodes will take about 5.1 minutes.
+
+episodes     1-2000  | days with an experiment   56% | avg effect of the tested rule  -0.06 | completed 100.0% | states tried 12 | states that look good 4 | 32s
+episodes  2001-4000  | days with an experiment   56% | avg effect of the tested rule  -0.18 | completed 100.0% | states tried 12 | states that look good 4 | 65s
+episodes  4001-6000  | days with an experiment   56% | avg effect of the tested rule  -0.35 | completed 100.0% | states tried 12 | states that look good 4 | 97s
+episodes  6001-8000  | days with an experiment   55% | avg effect of the tested rule  -0.07 | completed 100.0% | states tried 12 | states that look good 4 | 129s
+episodes  8001-10000 | days with an experiment   56% | avg effect of the tested rule  -0.51 | completed 100.0% | states tried 12 | states that look good 4 | 161s
+episodes 10001-12000 | days with an experiment   56% | avg effect of the tested rule  -0.31 | completed 100.0% | states tried 12 | states that look good 4 | 194s
+episodes 12001-14000 | days with an experiment   55% | avg effect of the tested rule  -0.09 | completed 100.0% | states tried 12 | states that look good 4 | 226s
+episodes 14001-16000 | days with an experiment   56% | avg effect of the tested rule  -0.41 | completed 100.0% | states tried 12 | states that look good 4 | 259s
+episodes 16001-18000 | days with an experiment   55% | avg effect of the tested rule  -0.38 | completed 100.0% | states tried 12 | states that look good 4 | 292s
+episodes 18001-20000 | days with an experiment   58% | avg effect of the tested rule  -0.24 | completed 100.0% | states tried 12 | states that look good 4 | 329s
+
+Saved Q-table (12 states) to q_table_hold_normal.json
+Saved the per-episode history to training_hold_normal.csv

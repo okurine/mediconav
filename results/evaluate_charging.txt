@@ -1,0 +1,32 @@
+
+=== normal: 100 test days ===
+                        completed  avg delivery  avg RED resp.  day cost
+original rule           2000/2000          31.2           11.4     53.99
+Q-learning              2000/2000          28.4            8.8     45.97
+top-up rule (hand)      2000/2000          28.4            8.8     45.97
+
+Q-learning vs original rule, avg delivery time: better on 86 days, same on 1, worse on 13 (0 skipped)
+Q-learning vs original rule, avg RED response: better on 65 days, same on 16, worse on 19 (0 skipped)
+The agent started 1603 top-up trips over 100 days.
+
+=== busy: 100 test days ===
+                        completed  avg delivery  avg RED resp.  day cost
+original rule           4000/4000          91.1           18.1    127.39
+Q-learning              4000/4000          91.1           18.3    127.76
+top-up rule (hand)      4000/4000          91.1           18.3    127.66
+
+Q-learning vs original rule, avg delivery time: better on 20 days, same on 67, worse on 13 (0 skipped)
+Q-learning vs original rule, avg RED response: better on 15 days, same on 68, worse on 17 (0 skipped)
+The agent started 135 top-up trips over 100 days.
+
+=== emergency_heavy: 100 test days ===
+                        completed  avg delivery  avg RED resp.  day cost
+original rule           2000/2000          31.2           12.2     55.68
+Q-learning              2000/2000          28.3            9.7     47.80
+top-up rule (hand)      2000/2000          28.3            9.7     47.80
+
+Q-learning vs original rule, avg delivery time: better on 90 days, same on 0, worse on 10 (0 skipped)
+Q-learning vs original rule, avg RED response: better on 88 days, same on 0, worse on 12 (0 skipped)
+The agent started 1607 top-up trips over 100 days.
+
+Saved per-day results to evaluation_charging.csv

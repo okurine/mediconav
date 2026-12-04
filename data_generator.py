@@ -50,8 +50,8 @@ SCENARIOS = {
     ),
 }
 
-TRAIN_SEEDS = list(range(1, 51))     # Q-learning learns on these days
-TEST_SEEDS = list(range(100, 121))   # both dispatchers are scored on these unseen days
+TRAIN_SEEDS = list(range(2000, 22000))   # 20,000 different training days, each used once
+TEST_SEEDS = list(range(1000, 1100))     # unchanged: 100 unseen test days
 
 
 def generate_requests(

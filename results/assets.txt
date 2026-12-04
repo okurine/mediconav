@@ -1,0 +1,7 @@
+Wrote tables and figures to report_assets/
+   fig1_traffic_effect.png
+   fig2_charging_results.png
+   fig3_day_cost_difference.png
+   fig4_hold_tradeoff.png
+   fig5_learning.png
+   results_tables.md

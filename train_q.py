@@ -1,12 +1,17 @@
 """
-Train the Q-learning dispatcher on simulated days.
+Train a Q-learning agent on simulated days.
 
-Run:   python3 train_q.py --scenario normal --episodes 500
+Run:   python3 train_q.py --scenario normal --episodes 12000 --block 2000
+       python3 train_q.py --scenario normal --episodes 12000 --block 2000 --traffic
+       python3 train_q.py --scenario normal --episodes 20000 --block 2000 --decision hold
 
-One episode is one simulated day. The training seeds (TRAIN_SEEDS) are cycled
-in order, so every block of 50 episodes sees the same 50 days and the blocks
-can be compared with each other. The trained Q-table is saved so that
-evaluate.py can load it.
+--decision charging (default): the agent learns when idle robots should charge.
+--decision hold:               the agent learns when to hold a routine request back.
+
+One episode is one simulated day. Each day uses a different seed from
+TRAIN_SEEDS, so the agent never sees the same day twice. Each day the agent
+tests ONE situation (see q_agent.py). With --traffic the days are simulated
+with the one-moving-robot-per-cell rule and the files get a _traffic suffix.
 """
 
 import argparse
@@ -14,68 +19,82 @@ import csv
 import time
 
 from data_generator import SCENARIOS, TRAIN_SEEDS
-from q_agent import QAgent
-from q_dispatcher import QDispatcher
-
+from q_agent import QAgent, day_cost
+from q_dispatcher import NearestDispatcher, QChargingDispatcher, QHoldDispatcher
 from simulation import run_simulation
+
 
 def mean(values):
     values = [v for v in values if v is not None]
     return sum(values) / len(values) if values else float("nan")
 
 
+def make_dispatcher(decision, agent):
+    if decision == "hold":
+        return QHoldDispatcher(agent, explore=True, learn=True)
+    return QChargingDispatcher(agent, explore=True, learn=True)
+
+
 def print_block(rows, agent, elapsed):
     """Print one summary line for a block of episodes."""
-    reward = mean([r["reward_per_decision"] for r in rows])
-    delivery = mean([r["avg_delivery_time"] for r in rows])
+    tested = [r["advantage"] for r in rows if r["acted"]]
+    with_experiment = len(tested) / len(rows) * 100
     completed = mean([r["completed"] / r["total"] for r in rows]) * 100
-    real = sum(r["real_choices"] for r in rows)
-    decisions = sum(r["decisions"] for r in rows)
+    good = sum(1 for state in agent.stats if agent.deviation_looks_good(state))
 
     print(
-        f"episodes {rows[0]['episode']:>4}-{rows[-1]['episode']:<4} | "
-        f"epsilon {rows[-1]['epsilon']:.2f} | "
-        f"reward/decision {reward:8.1f} | "
-        f"avg delivery {delivery:6.1f} | "
+        f"episodes {rows[0]['episode']:>5}-{rows[-1]['episode']:<5} | "
+        f"days with an experiment {with_experiment:4.0f}% | "
+        f"avg effect of the tested rule {mean(tested):+6.2f} | "
         f"completed {completed:5.1f}% | "
-        f"real choices {real}/{decisions} | "
-        f"states seen {len(agent.q)} | "
+        f"states tried {len(agent.stats)} | "
+        f"states that look good {good} | "
         f"{elapsed:.0f}s"
     )
 
 
-def train(scenario, episodes, block=50, agent_seed=0):
-    """Run `episodes` simulated days with exploration and learning switched on."""
+def train(scenario, episodes, block=50, agent_seed=0, traffic=False, decision="charging"):
+    """Run `episodes` simulated days. Each day the agent tests one situation."""
     agent = QAgent(seed=agent_seed)
     history = []
+
+    baseline_cost = {}          # filled in as each day comes up
     started = time.time()
 
     for episode in range(episodes):
         day_seed = TRAIN_SEEDS[episode % len(TRAIN_SEEDS)]
-        epsilon = agent.epsilon
 
-        # A fresh dispatcher per day (its counters restart), the same agent throughout
-        dispatcher = QDispatcher(agent, explore=True, learn=True)
-        results = run_simulation(scenario, day_seed, dispatcher, verbose=False)
-
-        # end_day() shrinks epsilon. If it did not, the simulation never called it.
-        if agent.epsilon >= epsilon and epsilon > agent.epsilon_min:
-            raise RuntimeError(
-                "epsilon did not decrease: the simulation must call "
-                "dispatcher.end_day() once at the end of each day"
+        if day_seed not in baseline_cost:
+            baseline_cost[day_seed] = day_cost(
+                run_simulation(scenario, day_seed, NearestDispatcher(),
+                               verbose=False, traffic=traffic)
             )
+
+        dispatcher = make_dispatcher(decision, agent)
+        results = run_simulation(scenario, day_seed, dispatcher,
+                                 verbose=False, traffic=traffic)
+
+        if not dispatcher.day_finished:
+            raise RuntimeError(
+                "the simulation must call dispatcher.end_day() once at the end of each day"
+            )
+
+        # Positive = this day was better than the baseline's day on the same requests
+        advantage = baseline_cost[day_seed] - day_cost(results)
+        dispatcher.learn_from_day(advantage)
 
         history.append({
             "episode": episode + 1,
             "seed": day_seed,
-            "epsilon": epsilon,
             "completed": results["completed"],
             "total": results["total"],
             "avg_delivery_time": results["avg_delivery_time"],
             "avg_red_response_time": results["avg_red_response_time"],
-            "reward_per_decision": dispatcher.total_reward / max(dispatcher.decisions, 1),
+            "advantage": advantage,
+            "acted": int(dispatcher.acted_today),
             "decisions": dispatcher.decisions,
             "real_choices": dispatcher.real_choices,
+            "deviations": dispatcher.deviations,
         })
 
         if episode == 0:
@@ -96,24 +115,30 @@ def train(scenario, episodes, block=50, agent_seed=0):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Train the Q-learning dispatcher.")
+    parser = argparse.ArgumentParser(description="Train the Q-learning agent.")
     parser.add_argument("--scenario", default="normal", choices=list(SCENARIOS))
     parser.add_argument("--episodes", type=int, default=500)
     parser.add_argument("--block", type=int, default=50,
                         help="print a summary line every this many episodes")
     parser.add_argument("--agent-seed", type=int, default=0)
+    parser.add_argument("--traffic", action="store_true",
+                        help="simulate with the one-moving-robot-per-cell rule")
+    parser.add_argument("--decision", default="charging", choices=["charging", "hold"])
     args = parser.parse_args()
 
-    print(f"Training on '{args.scenario}' for {args.episodes} episodes "
-          f"(seeds {TRAIN_SEEDS[0]}-{TRAIN_SEEDS[-1]}, cycled)\n")
+    suffix = "_traffic" if args.traffic else ""
+    print(f"Training the {args.decision} agent on '{args.scenario}' for {args.episodes} episodes "
+          f"(seeds {TRAIN_SEEDS[0]}-{TRAIN_SEEDS[-1]}, each used once)"
+          f"{' with traffic' if args.traffic else ''}\n")
 
-    agent, history = train(args.scenario, args.episodes, args.block, args.agent_seed)
+    agent, history = train(args.scenario, args.episodes, args.block,
+                           args.agent_seed, args.traffic, args.decision)
 
-    table_path = f"q_table_{args.scenario}.json"
+    table_path = f"q_table_{args.decision}_{args.scenario}{suffix}.json"
     agent.save(table_path)
-    print(f"\nSaved Q-table ({len(agent.q)} states) to {table_path}")
+    print(f"\nSaved Q-table ({len(agent.stats)} states) to {table_path}")
 
-    history_path = f"training_{args.scenario}.csv"
+    history_path = f"training_{args.decision}_{args.scenario}{suffix}.csv"
     with open(history_path, "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=list(history[0].keys()))
         writer.writeheader()
