@@ -1,91 +1,120 @@
 """
-Q-learning agent for choosing which free robot gets the request at the front of the queue.
-Pure Python: it does not depend on the simulation, so it can be tested on its own.
+Q-learning agent. The same learner is used for two different decisions:
+
+  1. WHEN IDLE ROBOTS CHARGE (the main result)
+       state  : the robot's battery level
+       action : top the robot up now (go to a charger), or leave it where it is
+  2. WHETHER TO HOLD A ROUTINE REQUEST BACK (a supporting experiment)
+       state  : urgency, how many robots are eligible, whether others are waiting
+       action : hold the request so a robot stays free, or assign it now
+
+In both, the robot is still chosen the same way as the baseline: the nearest
+eligible robot.
+
+How it learns
+-------------
+The baseline (nearest robot, original charging rule) is the yardstick: the
+value of "do what the baseline does" is 0 by definition.
+
+During training, each simulated day the agent tests ONE situation (one state).
+Whenever that situation comes up, it does the other action instead (tops the
+robot up, or holds the request). Everything else follows the baseline, so the
+difference between this day and the baseline's day on the same requests is the
+effect of that one rule. That difference is the day's ADVANTAGE (positive =
+better than the baseline).
+
+Q(state, other action) is the average advantage in that state. This is the
+Q-learning update with discount 0 and a learning rate of 1/n (a plain
+average). At test time the agent uses the other action only in states where
+the average is clearly above zero, so it leaves the baseline only where the
+evidence says it helps.
 """
 
-import random
 import json
+import math
+import random
 
-# Action 0 = nearest free robot, action 1 = second-nearest free robot
-ACTIONS = ["nearest", "second_nearest"]
-
-URGENCY_WEIGHT = {"red": 3.0, "yellow": 2.0, "green": 1.0}
-
-
-def valid_actions(free_count):
-    """With only one free robot there is only one choice."""
-    return [0, 1] if free_count >= 2 else [0]
+# ---- Decision 1: charging. The state is the robot's battery level.
+CHARGE_LEVELS = ["under30", "30-50", "50-70", "70-90", "90+"]
 
 
-def encode_state(urgency, free_count, nearest_distance, queue_behind=0):
+def battery_level(battery):
+    return ("under30" if battery < 30 else "30-50" if battery < 50 else
+            "50-70" if battery < 70 else "70-90" if battery < 90 else "90+")
+
+
+# ---- Decision 2: holding a request back (red requests are never held).
+HOLD_STATES = [(urgency, robots, backlog)
+               for urgency in ("yellow", "green")
+               for robots in ("one", "two", "many")
+               for backlog in ("none", "some")]
+
+
+def encode_state(urgency, eligible, queue_behind):
     """
-    Turn the situation into a small, hashable state.
-      urgency          : "red", "yellow" or "green"
-      free_count       : how many robots are free right now
-      nearest_distance : A* distance from the closest free robot to the pickup
-      queue_behind     : how many OTHER requests are waiting behind this one
+    urgency      : "yellow" or "green"
+    eligible     : how many robots could take this request right now
+    queue_behind : other requests waiting behind this one
     """
-    free = "one" if free_count == 1 else "few" if free_count <= 3 else "many"
-    dist = "near" if nearest_distance <= 8 else "medium" if nearest_distance <= 20 else "far"
-    waiting = "none" if queue_behind == 0 else "few" if queue_behind <= 3 else "many"
-    return (urgency, free, dist, waiting)
+    robots = "one" if eligible == 1 else "two" if eligible == 2 else "many"
+    backlog = "none" if queue_behind == 0 else "some"
+    return (urgency, robots, backlog)
 
 
-def compute_reward(urgency, wait_time, travel_ticks):
+# ---- How a whole day is scored (lower cost is better)
+UNFINISHED_PENALTY = 300.0   # an unfinished request counts as this many ticks
+RED_WEIGHT = 2.0             # extra weight on the average RED response time
+
+
+def day_cost(results):
     """
-    Negative score; closer to zero is better.
-      wait_time    : ticks the request has already waited in the queue
-      travel_ticks : robot's trip to the pickup plus pickup to destination
+    One number for how a day went, from the dictionary run_simulation returns.
+    Lower is better. Unfinished requests are charged UNFINISHED_PENALTY ticks each.
     """
-    return -URGENCY_WEIGHT[urgency] * (wait_time + travel_ticks)
+    total = results["total"]
+    unfinished = total - results["completed"]
+    delivered_time = results["avg_delivery_time"] * results["completed"]
+    per_request = (delivered_time + UNFINISHED_PENALTY * unfinished) / total
+    red = results["avg_red_response_time"] or 0.0
+    return per_request + RED_WEIGHT * red
 
 
 class QAgent:
-    def __init__(self, alpha=0.1, gamma=0.9, epsilon=1.0,
-                 epsilon_min=0.05, epsilon_decay=0.99, seed=0):
-        self.alpha = alpha                  # learning rate: how big each nudge is
-        self.gamma = gamma                  # how much future rewards matter
-        self.epsilon = epsilon              # chance of a random (exploring) choice
-        self.epsilon_min = epsilon_min
-        self.epsilon_decay = epsilon_decay
-        self.q = {}                         # state -> one Q-value per action
-        self.rng = random.Random(seed)      # its own dice, so training is repeatable
+    def __init__(self, seed=0, min_visits=20, confidence=1.64):
+        self.rng = random.Random(seed)        # its own dice, so training is repeatable
+        self.min_visits = min_visits          # days of evidence needed before it will act in a state
+        self.confidence = confidence          # standard errors above zero needed before acting
+        self.stats = {}                       # state -> [times tried, average advantage, spread]
 
-    def _values(self, state):
-        """Q-values for a state, created at zero the first time we see it."""
-        if state not in self.q:
-            self.q[state] = [0.0] * len(ACTIONS)
-        return self.q[state]
-
-    def choose_action(self, state, valid, explore=True):
-        """Pick an action from the valid ones. Use explore=False when testing."""
-        if explore and self.rng.random() < self.epsilon:
-            return self.rng.choice(valid)                    # explore: try something
-        values = self._values(state)
-        return max(valid, key=lambda a: values[a])           # exploit: best known
-
-    def update(self, state, action, reward, next_state, next_valid):
+    def learn_day(self, tested_states, advantage):
         """
-        Nudge the old value toward: reward + gamma * (best value of the next state).
-        Pass next_state=None when the day is over.
+        tested_states : the state tested today, if the agent acted in it (else empty)
+        advantage     : baseline's day cost minus today's day cost (positive = better)
         """
-        values = self._values(state)
-        if next_state is None:
-            best_next = 0.0
-        else:
-            next_values = self._values(next_state)
-            best_next = max(next_values[a] for a in next_valid)
-        values[action] += self.alpha * (reward + self.gamma * best_next - values[action])
+        if not tested_states:
+            return                            # the agent never acted, so the day matched the baseline
 
-    def end_episode(self):
-        self.epsilon = max(self.epsilon_min, self.epsilon * self.epsilon_decay)
+        share = advantage / len(tested_states)
+        for state in tested_states:
+            n, mean, spread = self.stats.get(state, [0, 0.0, 0.0])
+            n += 1
+            delta = share - mean
+            mean += delta / n                 # the average advantage so far
+            spread += delta * (share - mean)  # running sum of squared differences
+            self.stats[state] = [n, mean, spread]
+
+    def deviation_looks_good(self, state):
+        """True only if acting in this state has been tried enough and clearly beats the baseline."""
+        n, mean, spread = self.stats.get(state, [0, 0.0, 0.0])
+        if n < max(2, self.min_visits):
+            return False
+        standard_error = math.sqrt(spread / (n - 1) / n)
+        return mean - self.confidence * standard_error > 0
 
     def save(self, path):
-        """Write the Q-table to a JSON file."""
         with open(path, "w") as f:
-            json.dump({"|".join(state): values for state, values in self.q.items()}, f, indent=2)
+            json.dump({"|".join(state): values for state, values in self.stats.items()}, f, indent=2)
 
     def load(self, path):
-        """Read a Q-table written by save()."""
         with open(path) as f:
-            self.q = {tuple(key.split("|")): values for key, values in json.load(f).items()}
+            self.stats = {tuple(key.split("|")): values for key, values in json.load(f).items()}
