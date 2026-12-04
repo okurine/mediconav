@@ -1,3 +1,10 @@
 __pycache__/
 .pytest_cache/
 docs/q_learning_design.md
+q_table_*.json
+training_*.csv
+evaluation_*.csv
+headroom_check.py
+reserve_check.py
+diagnose_busy.py
+test_charging_fix.py
