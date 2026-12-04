@@ -126,6 +126,10 @@ Training and testing are seeded: training days use seeds 2000 to 21999 (each use
 - The day-cost weights, demand numbers and battery settings are assumptions, not hospital data.
 - The traffic rule is simple: robots wait rather than re-route, and parked robots do not block.
 
+## AI Assistance
+
+We used an AI assistant (Claude, by Anthropic) to add the optional traffic rule to the simulation, to debug a deadlock in the charging logic, to test and improve the agent against the baseline while our team designed the project, ran every experiment and checked the results.
+
 ## Contributors
 
 - Rishita Chawla
