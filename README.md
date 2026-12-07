@@ -88,7 +88,7 @@ git clone https://github.com/okurine/mediconav.git
 cd mediconav
 python3 -m venv .venv
 source .venv/bin/activate
-pip install numpy matplotlib
+pip install -r requirements.txt
 ```
 
 ```bash
