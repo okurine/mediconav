@@ -48,6 +48,7 @@ Urgent (RED) requests get 16 to 23% faster and average delivery time 7 to 9% fas
 | `run_all_experiments.sh` | Reproduces every result |
 | `report_assets/` | Experimental figures and result tables |
 | `results/` | Training, evaluation and integration test outputs |
+| `requirements.txt` | Python package dependencies |
 
 ## Map legend
 
