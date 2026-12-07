@@ -84,7 +84,11 @@ Task types: medication (pickup `P`, delivered to `E`, `I`, `W` or `N`), medical 
 ## Setup and run
 
 ```bash
-pip3 install numpy matplotlib
+git clone https://github.com/okurine/mediconav.git
+cd mediconav
+python3 -m venv .venv
+source .venv/bin/activate
+pip install numpy matplotlib
 ```
 
 ```bash
