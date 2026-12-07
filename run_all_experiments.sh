@@ -16,7 +16,7 @@
 #
 # <decision> is "charging" (the main result) or "hold" (a supporting experiment).
 
-set -e
+set -euo pipefail
 mkdir -p results
 
 echo "=== 1. Checks ==="
