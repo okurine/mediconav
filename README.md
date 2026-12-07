@@ -2,6 +2,10 @@
 
 AI-based hospital delivery robot dispatch simulation. Six robots deliver medications, supplies and lab samples across a single-floor hospital grid. We compare a rule-based dispatcher with Q-learning agents, on days the agents never trained on.
 
+## Project Motivation
+
+Hospital logistics require timely delivery of medications, medical supplies and laboratory samples, particularly for emergency requests. MediCoNav investigates how AI-based pathfinding, intelligent dispatching and reinforcement learning can improve delivery efficiency, battery utilization and urgent request response times in a multi-robot hospital environment.
+
 ## Results at a glance
 
 On 100 unseen test days, the learned charging agent against the original rule-based dispatcher (day cost: lower is better):
@@ -12,7 +16,7 @@ On 100 unseen test days, the learned charging agent against the original rule-ba
 | emergency_heavy | 55.68 | **47.80** | -14% | -11% |
 | busy | 127.39 | 127.76 | no clear difference | no clear difference |
 
-Urgent (RED) requests get 16 to 23% faster and average delivery time 7 to 9% faster. A hand-written rule ("top up idle robots below 90% battery") gets exactly the same result, so the agent learned the best simple rule; it did not beat it. Choosing *which* robot to send gave nothing to learn: the nearest robot is already best. Full details, numbers and limitations are in `REPORT_PACK.md`.
+Urgent (RED) requests get 16 to 23% faster and average delivery time 7 to 9% faster. A hand-written rule ("top up idle robots below 90% battery") gets exactly the same result, so the agent learned the best simple rule; it did not beat it. Choosing *which* robot to send gave nothing to learn: the nearest robot is already best. Full experimental results and statistical comparisons are available in [Results Tables](report_assets/results_tables.md) and [Experimental Outputs](results/).
 
 ## How it works
 
@@ -42,7 +46,8 @@ Urgent (RED) requests get 16 to 23% faster and average delivery time 7 to 9% fas
 | `make_report_assets.py` | Builds the report tables and figures |
 | `check_integration.py` | Checks that the pieces fit together |
 | `run_all_experiments.sh` | Reproduces every result |
-| `REPORT_PACK.md` | Everything needed to write the report |
+| `report_assets/` | Experimental figures and result tables |
+| `results/` | Training, evaluation and integration test outputs |
 
 ## Map legend
 
@@ -130,11 +135,18 @@ Training and testing are seeded: training days use seeds 2000 to 21999 (each use
 
 We used an AI assistant (Claude, by Anthropic) to add the optional traffic rule to the simulation, to debug a deadlock in the charging logic, to test and improve the agent against the baseline while our team designed the project, ran every experiment and checked the results.
 
-## Contributors
+## Contributors and Individual Contributions
 
-- Rishita Chawla
-- Pratap Yogesh Patil
-- Ella Xu
-- Thejaswini Srinivasan Manjula
+| Team Member | Technical Contributions |
+|---|---|
+| Rishita Chawla | Robot implementation, battery management, charging mechanisms, baseline dispatcher and testing. |
+| Pratap Yogesh Patil | Simulation controller, event logging, performance metrics, A* integration and Q-learning dispatcher integration. |
+| Ella Xu | Hospital environment, grid representation, A* pathfinding, distance computation and reachability validation. |
+| Thejaswini Srinivasan Manjula | Synthetic request generation, Q-learning agent, training, evaluation and charging optimization. |
 
+## Project Management
+
+The project was managed using GitHub Issues, pull requests and a GitHub Projects board to track individual responsibilities and development progress.
+
+[GitHub Project Board](https://github.com/users/okurine/projects/3/views/1)
 
